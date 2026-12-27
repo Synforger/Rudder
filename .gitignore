@@ -1,0 +1,56 @@
+# Picked from https://github.com/github/gitignore (CC0-1.0): Global/macOS, Python and Node.
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Python
+__pycache__/
+*.py[codz]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.ipynb_checkpoints
+
+# Node
+node_modules/
+.npm
+.eslintcache
+*.tsbuildinfo
+.next
+.nuxt
+.vite/
+.turbo
+.cache
+.pnpm-store
+coverage/
+
+# Logs and local settings
+*.log
+.env
+.env.*
+!.env.example
+.envrc
+
+# Documentation builds, which `task clean` also removes
+docs/source/_build/
+site/
+_site/
+
+# This machine's own settings, copied from the examples beside them
+/config.json
+/mediamtx/mediamtx.yml

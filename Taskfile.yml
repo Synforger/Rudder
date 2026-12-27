@@ -1,0 +1,71 @@
+# =============================================================================
+# reaper-remote / Taskfile
+# =============================================================================
+# This file is the repository's own. The template's common tasks (ci, docs,
+# versions, audit, release, GitHub settings, template sync) come from
+# .tooling/Taskfile.yml, included below. Do not repeat them here; only `audit`
+# and `gen-notices` may be excluded from the include and rewritten.
+#
+# The stack verbs below are reaper-remote's commands (Python server via uv,
+# plain-JS UI via node). `ci:repo` is the repository's part of `task ci`.
+# =============================================================================
+
+version: '3'
+
+includes:
+  template:
+    taskfile: ./.tooling/Taskfile.yml
+    flatten: true
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
+
+  ci:repo:
+    desc: This repository's gates (run by `task ci`)
+    cmds:
+      - task: lint
+      - task: test:unit
+
+  setup:
+    desc: Install the server and its dev tools into .venv (uv)
+    cmds:
+      - uv sync
+
+  update:
+    desc: Upgrade locked dependencies
+    cmds:
+      - uv lock --upgrade
+      - uv sync
+
+  lint:
+    desc: Lint the server (ruff) and syntax-check the UI (node)
+    cmds:
+      - uv run ruff check server tests/server
+      - uv run ruff format --check server tests/server
+      - node --check web/app.js
+      - node --check web/lib.js
+      - node --check web/icons.js
+
+  test:unit:
+    desc: Run the server (pytest) and UI helper (node --test) unit tests
+    cmds:
+      - uv run pytest -q
+      - node --test tests/web/*.test.mjs
+
+  test:integration:
+    desc: No integration suite; the server is exercised end-to-end in test:unit
+    cmds:
+      - echo "no integration tests"
+
+  build:
+    desc: Build the wheel
+    cmds:
+      - uv build
+
+  run:
+    desc: Start the server with ./config.json (or $REAPER_REMOTE_CONFIG)
+    cmds:
+      - uv run reaper-remote
