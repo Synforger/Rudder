@@ -15,8 +15,8 @@ Unknown keys are rejected at startup, so a typo fails loudly.
 | `stream.input` | (required) | CoreAudio input device to capture, e.g. `BlackHole 2ch` (as listed in Audio MIDI Setup). It is captured at the device's own sample rate and passed to the encoders unchanged |
 | `stream.bitrate` | `128k` | Opus bitrate |
 | `stream.ffmpeg` | `ffmpeg` | ffmpeg binary used by `reaper-remote publish` (name on `PATH` or full path) |
-| `media.webrtc` | `http://127.0.0.1:8889` | mediamtx's WebRTC HTTP server (`webrtcAddress`) |
-| `media.hls` | `http://127.0.0.1:8888` | mediamtx's HLS HTTP server (`hlsAddress`) |
+| `media.webrtc` | `unix://<checkout>/mediamtx/webrtc.sock` | mediamtx's WebRTC HTTP server (`webrtcAddress`): `unix://` and an absolute path, or an `http://` URL |
+| `media.hls` | `unix://<checkout>/mediamtx/hls.sock` | mediamtx's HLS HTTP server (`hlsAddress`), in the same forms |
 | `media.path` | `reaper` | mediamtx path the audio is published to |
 | `devices.headphones` | — | output device name for the `headphones` button |
 | `devices.multi` | — | output device name for the `multi` button |

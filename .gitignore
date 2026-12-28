@@ -54,3 +54,4 @@ _site/
 # This machine's own settings, copied from the examples beside them
 /config.json
 /mediamtx/mediamtx.yml
+/mediamtx/*.sock

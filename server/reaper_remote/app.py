@@ -30,6 +30,7 @@ from . import projects as projects_reply
 from . import request_source
 from . import timeline as timeline_reply
 from .config import DEVICE_KEYS, Config
+from .media_client import open_media_client
 from .reaper_auth import load_auth
 
 log = logging.getLogger("reaper_remote")
@@ -124,12 +125,14 @@ def create_app(
         timeout=PROXY_TIMEOUT_S,
         transport=reaper_transport,
     )
-    media = httpx.AsyncClient(timeout=MEDIA_TIMEOUT_S, transport=media_transport)
+    webrtc, webrtc_base = open_media_client(cfg.media.webrtc, MEDIA_TIMEOUT_S, media_transport)
+    hls, hls_base = open_media_client(cfg.media.hls, MEDIA_TIMEOUT_S, media_transport)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         yield
-        await media.aclose()
+        await webrtc.aclose()
+        await hls.aclose()
         await client.aclose()
 
     app = FastAPI(
@@ -201,14 +204,16 @@ def create_app(
         return Response(body, media_type="text/plain", headers={"Cache-Control": "no-store"})
 
     # -- live audio: relayed to mediamtx ----------------------------------------
-    # mediamtx listens on loopback only; these routes put WHEP signalling and
+    # mediamtx listens on Unix sockets; these routes put WHEP signalling and
     # LL-HLS under this app's own path, so a single mount (and a single origin)
     # serves the page and its audio. The media itself flows over WebRTC's own
     # UDP port, not through here.
-    whep_url = f"{cfg.media.webrtc}/{cfg.media.path}/whep"
-    hls_url = f"{cfg.media.hls}/{cfg.media.path}"
+    whep_url = f"{webrtc_base}/{cfg.media.path}/whep"
+    hls_url = f"{hls_base}/{cfg.media.path}"
 
-    async def relay(method: str, url: str, request: Request) -> httpx.Response:
+    async def relay(
+        media: httpx.AsyncClient, method: str, url: str, request: Request
+    ) -> httpx.Response:
         headers = {
             k: v for k, v in request.headers.items() if k.lower() in ("content-type", "if-match")
         }
@@ -230,7 +235,7 @@ def create_app(
 
     @app.post("/whep")
     async def whep_offer(request: Request) -> Response:
-        r = await relay("POST", whep_url, request)
+        r = await relay(webrtc, "POST", whep_url, request)
         extra = {}
         if "location" in r.headers:
             # mediamtx answers `/<path>/whep/<session>`; hand back a URL relative
@@ -241,11 +246,12 @@ def create_app(
 
     @app.api_route("/whep/{session}", methods=["PATCH", "DELETE"])
     async def whep_session(session: str, request: Request) -> Response:
-        return passthrough(await relay(request.method, f"{whep_url}/{quote(session)}", request))
+        url = f"{whep_url}/{quote(session)}"
+        return passthrough(await relay(webrtc, request.method, url, request))
 
     @app.get("/llhls/{name:path}")
     async def llhls(name: str, request: Request) -> Response:
-        r = await relay("GET", f"{hls_url}/{name}", request)
+        r = await relay(hls, "GET", f"{hls_url}/{name}", request)
         extra = {}
         if "location" in r.headers:
             # mediamtx first redirects the playlist to `/<path>/index.m3u8?cookieCheck=1`.

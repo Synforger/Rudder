@@ -47,8 +47,9 @@ own devices over their tailnet.
   and set it in REAPER afterwards; the other order stops the remote. It is
   HTTP Basic authentication over plain HTTP, so it does not protect the
   traffic on a network you do not control.
-- mediamtx's HTTP servers listen on loopback and only local clients may read or
-  publish its path (`authInternalUsers` in the example config); the page
+- mediamtx's HTTP servers listen on Unix sockets that only the user running
+  mediamtx can connect to, and only local clients may publish its path
+  (`authInternalUsers` in the example config); the page
   reaches them through reaper-remote. WebRTC's UDP port (8189) listens on all
   interfaces, since the audio travels there; a session on it exists only
   after a WHEP exchange through reaper-remote.
