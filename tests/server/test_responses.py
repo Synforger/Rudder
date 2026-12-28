@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
+
+from reaper_remote.body_limit import BodyLimit
 
 
 @pytest.mark.parametrize("path", ["/", "/app.js", "/version"])
@@ -39,6 +43,31 @@ def test_a_body_without_a_length_is_counted(client, media) -> None:
     chunks = (b"v" * 65536 for _ in range(17))
     assert client.post("/whep", content=chunks).status_code == 413
     assert media.requests == []
+
+
+@pytest.mark.parametrize("path", ["/llhls/index.m3u8", "/version"])
+def test_a_body_on_a_read_is_bounded_too(client, media, path) -> None:
+    big = b"v" * (1024 * 1024 + 1)
+    assert client.request("GET", path, content=big).status_code == 413
+    assert media.requests == []
+
+
+def test_a_read_still_hears_the_listener_leave() -> None:
+    sent = iter([{"type": "http.request", "body": b""}, {"type": "http.disconnect"}])
+    heard = []
+
+    async def receive() -> dict:
+        return next(sent)
+
+    async def send(message: dict) -> None:
+        raise AssertionError(message)
+
+    async def stream(scope, receive, send) -> None:
+        heard.extend([(await receive())["type"], (await receive())["type"]])
+
+    limited = BodyLimit(stream, max_bytes=10)
+    asyncio.run(limited({"type": "http", "method": "GET"}, receive, send))
+    assert heard == ["http.request", "http.disconnect"]
 
 
 def test_a_body_the_page_sends_still_arrives(client, media) -> None:

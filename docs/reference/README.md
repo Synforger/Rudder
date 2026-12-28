@@ -51,7 +51,7 @@ All paths are relative to where the server is mounted.
 | `POST` | `/device` | body `{"device": "headphones" \| "multi" \| "blackhole"}`; switches the Mac's system output and returns the same shape as `GET` |
 | `GET` | `/render` | `{"enabled": true \| false}` |
 | `POST` | `/render` | renders and returns `{"name": "<file>", "url": "renders/<file>"}` once the file has stopped growing |
-| `GET` | `/renders/<file>` | a rendered audio file |
+| `GET` | `/renders/<file>` | a rendered audio file (wav, w64, rf64, bwf, aif, aiff, caf, flac, mp3, ogg, opus, m4a, mp4, wv); `POST /render` names any new file, and one of another type answers `404` here |
 | `GET` | `/loop` | `{"enabled": true \| false}` |
 | `POST` | `/loop` | body `{"start": <s>, "end": <s>}` (seconds, `0 <= start < end`); sets the loop points through the loop script, turns repeat on, and echoes the range |
 | `POST` | `/listen-stats` | body from a listening page: `{"mode": "webrtc", "seconds", "received", "lost", "loss_pct", "jitter_ms", "concealed_pct", "concealment_events", "buffer_ms", "rtt_ms"}` for each 5 s of WebRTC, or `{"mode": "llhls", "event": "fallback" \| "waiting", "reason"?}`. Written to the server log as one `listen …` line; answers `204` |
