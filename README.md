@@ -59,6 +59,11 @@ phone browser ──https──▶ tailscale serve ──▶ reaper-remote (127.
   [BlackHole 2ch](https://github.com/ExistentialAudio/BlackHole)
 - [Tailscale](https://tailscale.com/) on the Mac and the phone (for remote access)
 
+These tools are installed separately and keep their own licences: mediamtx and
+SwitchAudioSource are MIT, ffmpeg is LGPL or GPL depending on its build, and
+BlackHole's source is GPL-3.0, with its installers under Existential Audio's
+terms. None is bundled here.
+
 ```bash
 brew install uv mediamtx ffmpeg switchaudio-osx blackhole-2ch go-task
 ```
