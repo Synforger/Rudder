@@ -42,7 +42,11 @@ own devices over their tailnet.
   without authentication. Do not do it on a network you do not control.
 - REAPER's own web interface (default port 8080) also has no authentication
   unless you set one, and listens on all interfaces. reaper-remote only needs
-  it on loopback.
+  it on loopback. To set one, give the server the same sign-in first
+  (`reaper_auth_file`, see [Setup](docs/setup/README.md#a-password-on-reapers-web-interface-optional))
+  and set it in REAPER afterwards; the other order stops the remote. It is
+  HTTP Basic authentication over plain HTTP, so it does not protect the
+  traffic on a network you do not control.
 - mediamtx's HTTP servers listen on loopback and only local clients may read or
   publish its path (`authInternalUsers` in the example config); the page
   reaches them through reaper-remote. WebRTC's UDP port (8189) listens on all
