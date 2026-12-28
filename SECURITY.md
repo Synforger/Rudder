@@ -50,7 +50,8 @@ own devices over their tailnet.
 - mediamtx's HTTP servers listen on Unix sockets that only the user running
   mediamtx can connect to, and only local clients may publish its path
   (`authInternalUsers` in the example config); the page
-  reaches them through reaper-remote. WebRTC's UDP port (8189) listens on all
+  reaches them through reaper-remote. RTMP, where the publisher connects,
+  listens on loopback only, and RTSP is off. WebRTC's UDP port (8189) listens on all
   interfaces, since the audio travels there; a session on it exists only
   after a WHEP exchange through reaper-remote.
 - The server takes requests for its own host names from its own page, and

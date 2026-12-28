@@ -80,10 +80,11 @@ REAPER should talk to REAPER's web interface directly.
 There is no authentication in the server itself: it listens on loopback, and
 Tailscale decides who reaches it. See [SECURITY.md](../../SECURITY.md).
 
-## `reaper-remote publish [RTSP_URL]`
+## `reaper-remote publish [URL]`
 
-Captures `stream.input` through CoreAudio and publishes it as Opus over RTSP.
-mediamtx runs it on demand (see `mediamtx/mediamtx.example.yml`); without a
-URL it publishes to `rtsp://127.0.0.1:$RTSP_PORT/$MTX_PATH`, the variables
-mediamtx sets. The device must run at a rate Opus supports (48 kHz and its
+Captures `stream.input` through CoreAudio and publishes it as Opus to an
+`rtmp://` URL (needs FFmpeg 8.0 or later) or an `rtsp://` one. mediamtx runs it
+on demand with the URL in `mediamtx/mediamtx.example.yml`; without a URL it
+publishes to `rtsp://127.0.0.1:$RTSP_PORT/$MTX_PATH`, the variables mediamtx
+sets, which needs `rtsp: true` there. The device must run at a rate Opus supports (48 kHz and its
 divisors): the audio is never resampled, so any other rate is refused.

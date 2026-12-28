@@ -94,3 +94,12 @@ def test_the_mediamtx_example_matches_the_defaults() -> None:
     for user in users:
         assert ("ips:" in user) == ("action: publish" in user), user
         assert not re.search(r"action: read[\s\S]*action: publish", user)
+
+
+def test_the_mediamtx_example_takes_the_publisher_over_rtmp_on_loopback() -> None:
+    lines = (ROOT / "mediamtx" / "mediamtx.example.yml").read_text(encoding="utf-8").splitlines()
+    for setting in ("rtsp: false", "rtmp: true", "rtmpAddress: 127.0.0.1:1935"):
+        assert setting in lines
+    run = next(line for line in lines if line.strip().startswith("runOnDemand:"))
+    # RTSP_PORT names no listener when RTSP is off, so the example passes the URL.
+    assert run.endswith(" publish rtmp://127.0.0.1:1935/reaper")

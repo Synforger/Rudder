@@ -142,8 +142,10 @@ mediamtx mediamtx/mediamtx.yml
 ```
 
 Its HTTP servers listen on Unix sockets in `mediamtx/`; reaper-remote relays to
-them. A `mediamtx.yml` copied from an older example needs the socket addresses
-and the two `authInternalUsers` entries of the current one. The
+them. The publisher reaches mediamtx over RTMP on loopback, which needs FFmpeg
+8.0 or later for Opus. A `mediamtx.yml` copied from an older example needs the
+socket addresses, the two `authInternalUsers` entries, the `rtsp` and `rtmp`
+settings and the `runOnDemand` URL of the current one. The
 audio itself travels over WebRTC's UDP port 8189, which must be reachable from
 the phone (on a tailnet it is, with no extra configuration). `mediamtx.yml` is
 git-ignored.

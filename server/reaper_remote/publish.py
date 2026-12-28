@@ -57,13 +57,20 @@ def publish_args(cfg: Config, rate: int, url: str) -> list[str]:
         "-hide_banner", "-loglevel", "error",
         "-f", "wav", "-ignore_length", "1", "-max_size", str(packet_bytes), "-i", "pipe:0",
         "-c:a", "libopus", "-b:a", cfg.stream.bitrate, "-application", "audio",
-        "-f", "rtsp", "-rtsp_transport", "tcp",
+        *output_format_args(url),
         url,
     ]  # fmt: skip
 
 
+def output_format_args(url: str) -> list[str]:
+    """The ffmpeg options of the protocol the URL names: RTMP or RTSP."""
+    if url.startswith("rtmp://"):
+        return ["-f", "flv"]
+    return ["-f", "rtsp", "-rtsp_transport", "tcp"]
+
+
 def default_url() -> str:
-    """The RTSP URL mediamtx expects its on-demand publisher to use."""
+    """The URL to publish to when none is given: mediamtx's own RTSP listener."""
     port, path = os.environ.get("RTSP_PORT"), os.environ.get("MTX_PATH")
     if not port or not path:
         raise SystemExit("publish: no URL given and RTSP_PORT / MTX_PATH are not set")

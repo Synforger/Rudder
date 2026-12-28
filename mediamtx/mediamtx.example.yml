@@ -15,14 +15,13 @@ api: false
 metrics: false
 pprof: false
 playback: false
-rtmp: false
+rtsp: false
 srt: false
 moq: false
 
-# The publisher (below) pushes RTSP over TCP from this machine.
-rtsp: true
-rtspTransports: [tcp]
-rtspAddress: 127.0.0.1:8554
+# The publisher (below) pushes RTMP from this machine (FFmpeg 8.0 or later).
+rtmp: true
+rtmpAddress: 127.0.0.1:1935
 
 # Low-Latency HLS, relayed by reaper-remote under llhls/.
 hls: true
@@ -57,6 +56,6 @@ paths:
   reaper:
     # Started when the first listener arrives, stopped (SIGINT) 10 s after the
     # last one leaves. It captures the input device once and publishes Opus.
-    runOnDemand: /path/to/reaper-remote/.venv/bin/reaper-remote publish
+    runOnDemand: /path/to/reaper-remote/.venv/bin/reaper-remote publish rtmp://127.0.0.1:1935/reaper
     runOnDemandRestart: yes
     runOnDemandCloseAfter: 10s

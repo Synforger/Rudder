@@ -26,7 +26,7 @@ phone browser ──https──▶ tailscale serve ──▶ reaper-remote (127.
       │                                        ├─ /loop        ─▶ REAPER action (reaper/reaper-remote-loop.lua)
       │                                        ├─ /projects    ─▶ REAPER actions (reaper/reaper-remote-project{s,-select}.lua)
       │                                        └─ /whep, /llhls/… ─▶ mediamtx (Unix sockets)
-      │                                                                 ▲ RTSP (Opus)
+      │                                                                 ▲ RTMP (Opus)
       │                                                    reaper-remote publish ◀─ CoreAudio ◀─ BlackHole 2ch ◀─ Mac output
       └──────── WebRTC audio (UDP 8189, over the tailnet) ◀── mediamtx
 ```
@@ -54,7 +54,7 @@ phone browser ──https──▶ tailscale serve ──▶ reaper-remote (127.
 
 - macOS with REAPER, its web interface enabled (Preferences → Control/OSC/web → Add → Web browser interface)
 - [uv](https://docs.astral.sh/uv/), [mediamtx](https://github.com/bluenviron/mediamtx),
-  [ffmpeg](https://ffmpeg.org/) with libopus,
+  [ffmpeg](https://ffmpeg.org/) 8.0 or later with libopus,
   [SwitchAudioSource](https://github.com/deweller/switchaudio-osx),
   [BlackHole 2ch](https://github.com/ExistentialAudio/BlackHole)
 - [Tailscale](https://tailscale.com/) on the Mac and the phone (for remote access)

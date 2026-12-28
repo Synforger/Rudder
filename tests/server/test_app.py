@@ -121,6 +121,14 @@ def test_publisher_encodes_the_capture_untouched(raw_config) -> None:
     assert args[-3:] == ["-rtsp_transport", "tcp", "rtsp://127.0.0.1:8554/reaper"]
 
 
+def test_publisher_sends_flv_to_an_rtmp_url(raw_config) -> None:
+    url = "rtmp://127.0.0.1:1935/reaper"
+    args = publish_args(parse(raw_config), 48000, url)
+    assert args[-3:] == ["-f", "flv", url]
+    assert "-rtsp_transport" not in args
+    assert args[args.index("-c:a") + 1] == "libopus"
+
+
 def test_publisher_pipes_pcm_to_ffmpeg_and_releases_the_device(raw_config, tools, device):
     assert publish(parse(raw_config), "rtsp://x/reaper", open_stream=device.open) == 0
     sent = tools["pcmfile"].read_bytes()
