@@ -5,7 +5,8 @@
 REAPER is not running, or its web interface is off or on another port.
 `curl 'http://127.0.0.1:8080/_/TRANSPORT'` on the Mac must print a
 `TRANSPORT` line; if it does not, enable the interface (Setup step 2) or fix
-`reaper_url`.
+`reaper_url`. With a password set on the interface, add `-u <user>` and `curl`
+asks for the password.
 
 If it hangs instead of answering, look at REAPER's screen: while a dialog is
 open (a *ReaScript error* or *ReaScript task control* among them) REAPER
@@ -14,6 +15,12 @@ running in the background") means a script reaper-remote triggers defers; the
 shipped ones never do, and a test keeps it that way. A *ReaScript error* that says a file cannot be read means an action
 in `config.json` points at a script that was moved or deleted; register the
 script again (Setup step 5) and update the command ID.
+
+## The page shows `REAPER: REAPER web interface answered 401`
+
+The `Username:password` of REAPER's web interface and what the server sends are
+not the same. The line in the file of `reaper_auth_file` must match it, and the
+server has to be restarted after the file changes (Setup step 4).
 
 ## The page shows `unknown host name` or `request did not come from this page`
 

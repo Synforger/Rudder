@@ -24,6 +24,9 @@ curl 'http://127.0.0.1:8080/_/TRANSPORT'
 # TRANSPORT	0	0.000000	0	...
 ```
 
+Leave the interface's `Username:password` field empty for now. To protect it
+with a password, finish step 4 first.
+
 ## 3. Route the Mac's output through BlackHole
 
 The live stream captures BlackHole, so whatever should be heard remotely has
@@ -54,6 +57,39 @@ cp config.example.json config.json
 
 Fill in the device names (see [Reference](../reference/README.md) for every
 key). `config.json` is git-ignored; nothing machine-specific is committed.
+
+### A password on REAPER's web interface (optional)
+
+REAPER's web interface listens on all interfaces, so without a password anyone
+on your network can control REAPER through it.
+
+**Set up the server first, and give REAPER the user and password after that.**
+In the other order the remote stops working, because REAPER turns the server
+away.
+
+1. Create a file that only you can access, then write one `user:password` line
+   into it with an editor:
+
+   ```bash
+   (umask 077 && touch ~/.reaper-web-auth)
+   chmod 600 ~/.reaper-web-auth
+   ```
+
+2. Add the path to `config.json`:
+
+   ```json
+   "reaper_auth_file": "~/.reaper-web-auth"
+   ```
+
+3. Start the server, or restart it if it is already running. It reads the file
+   only at start-up, and does not start when the file is missing, open to
+   others or not in that form.
+4. In REAPER → Settings → Control/OSC/web, edit the web interface and put the
+   same `user:password` into `Username:password`.
+
+To change the password, change the file, restart the server, then change it in
+REAPER. To remove it, empty the field in REAPER first, then take the key out of
+`config.json`.
 
 ## 5. (Optional) Register the REAPER scripts
 
