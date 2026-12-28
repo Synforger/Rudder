@@ -87,6 +87,12 @@ def publish(cfg: Config, url: str, open_stream: OpenStream = open_coreaudio) -> 
         except queue.Full:
             log.warning("publish: the encoder fell behind; dropped one block")
 
+    # CoreAudio answers opening and starting only after the microphone question is
+    # answered, and a Python handler cannot run during those calls: until then a
+    # stop signal ends the process by its default action.
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, signal.SIG_DFL)
+
     stream, rate = open_stream(cfg.stream.input, on_block)
     if rate not in OPUS_RATES:
         stream.close()
@@ -95,13 +101,12 @@ def publish(cfg: Config, url: str, open_stream: OpenStream = open_coreaudio) -> 
             "Set the device to 48 kHz in Audio MIDI Setup (resampling would alter the audio)."
         )
 
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(sig, lambda *_: stop.set())
-
     proc = subprocess.Popen(publish_args(cfg, rate, url), stdin=subprocess.PIPE)
     assert proc.stdin is not None
     proc.stdin.write(wav_header(rate))
     stream.start()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
     try:
         while not stop.is_set() and proc.poll() is None:
             try:
