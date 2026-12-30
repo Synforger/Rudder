@@ -1,8 +1,8 @@
-# reaper-remote
+# Rudder
 
 > Control REAPER and listen to its output from a phone browser, over your own tailnet.
 
-reaper-remote is a small server that runs on the Mac next to REAPER. Open it
+Rudder is a small server that runs on the Mac next to REAPER. Open it
 in a phone browser and you get the transport (play / pause / stop / repeat / metronome),
 a seek bar laid out in measures with the project's regions (tap to jump,
 long-press to loop), a fader (drag or
@@ -65,8 +65,8 @@ brew install uv mediamtx ffmpeg switchaudio-osx blackhole-2ch go-task
 ## Quick start
 
 ```bash
-git clone https://github.com/Synforger/reaper-remote.git
-cd reaper-remote
+git clone https://github.com/Synforger/Rudder.git
+cd Rudder
 task setup                              # uv sync
 cp config.example.json config.json      # then fill in your device names
 cp mediamtx/mediamtx.example.yml mediamtx/mediamtx.yml   # then set the path to this checkout
