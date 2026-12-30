@@ -112,3 +112,18 @@ def test_projects_is_optional_and_needs_both_actions() -> None:
     assert (pc.list_action, pc.select_action) == ("_RSa", "_RSb")
     with pytest.raises(ConfigError, match="missing key"):
         parse(minimal() | {"projects": {"list_action": "_RSa"}})
+
+
+def test_reaper_auth_file_is_optional_and_expands_home(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert parse(minimal()).reaper_auth_file is None
+    cfg = parse(minimal() | {"reaper_auth_file": "~/reaper-web-auth"})
+    assert cfg.reaper_auth_file == tmp_path / "reaper-web-auth"
+
+
+@pytest.mark.parametrize("value", ["", 5, ["a"]])
+def test_reaper_auth_file_must_be_a_path(value: object) -> None:
+    with pytest.raises(ConfigError, match="reaper_auth_file: expected a path"):
+        parse(minimal() | {"reaper_auth_file": value})

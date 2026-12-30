@@ -30,6 +30,7 @@ from . import projects as projects_reply
 from . import request_source
 from . import timeline as timeline_reply
 from .config import DEVICE_KEYS, Config
+from .reaper_auth import load_auth
 
 log = logging.getLogger("reaper_remote")
 
@@ -118,7 +119,10 @@ def create_app(
 ) -> FastAPI:
     """Build the app. The transports replace REAPER and mediamtx (tests only)."""
     client = httpx.AsyncClient(
-        base_url=cfg.reaper_url, timeout=PROXY_TIMEOUT_S, transport=reaper_transport
+        base_url=cfg.reaper_url,
+        auth=load_auth(cfg.reaper_auth_file) if cfg.reaper_auth_file else None,
+        timeout=PROXY_TIMEOUT_S,
+        transport=reaper_transport,
     )
     media = httpx.AsyncClient(timeout=MEDIA_TIMEOUT_S, transport=media_transport)
 

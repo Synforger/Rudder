@@ -81,6 +81,7 @@ class Config:
     loop: LoopConfig | None = None
     projects: ProjectsConfig | None = None
     media: MediaConfig = field(default_factory=MediaConfig)
+    reaper_auth_file: Path | None = None
     host: str = "127.0.0.1"
     port: int = 8090
     web_dir: Path = field(default=REPO_ROOT / "web")
@@ -106,6 +107,7 @@ def parse(raw: dict) -> Config:
             "host",
             "port",
             "reaper_url",
+            "reaper_auth_file",
             "stream",
             "devices",
             "render",
@@ -162,8 +164,13 @@ def parse(raw: dict) -> Config:
         **{k: str(v).rstrip("/") if k != "path" else str(v).strip("/") for k, v in m.items()}
     )
 
+    auth_file = top.get("reaper_auth_file")
+    if auth_file is not None and not (isinstance(auth_file, str) and auth_file):
+        raise ConfigError("reaper_auth_file: expected a path")
+
     return Config(
         media=media,
+        reaper_auth_file=None if auth_file is None else Path(os.path.expanduser(auth_file)),
         host=str(top.get("host", "127.0.0.1")),
         port=int(top.get("port", 8090)),
         reaper_url=str(top["reaper_url"]).rstrip("/"),
