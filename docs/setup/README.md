@@ -6,7 +6,7 @@ All steps run on the Mac that runs REAPER.
 
 ```bash
 brew install uv mediamtx ffmpeg switchaudio-osx blackhole-2ch go-task
-git clone https://github.com/Synforger/reaper-remote.git
+git clone https://github.com/Synforger/Rudder.git
 cd reaper-remote
 task setup
 ```
