@@ -170,6 +170,10 @@ Open `https://<your-mac>.<your-tailnet>.ts.net/ext/reaper/` (keep the trailing
 slash). Serve strips the path prefix before forwarding, and the UI only uses
 relative URLs, so any prefix works.
 
+To show it in a frame of a page on another origin (another host name or port),
+list that origin in `frame_ancestors` in `config.json`. Browsers show it in no
+other page, so a page elsewhere cannot lay these controls under its own buttons.
+
 ## 9. (Optional) Start at login
 
 Save as `~/Library/LaunchAgents/com.example.reaper-remote.plist`, replacing

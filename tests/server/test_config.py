@@ -127,3 +127,28 @@ def test_reaper_auth_file_is_optional_and_expands_home(
 def test_reaper_auth_file_must_be_a_path(value: object) -> None:
     with pytest.raises(ConfigError, match="reaper_auth_file: expected a path"):
         parse(minimal() | {"reaper_auth_file": value})
+
+
+def test_frame_ancestors_are_none_unless_listed() -> None:
+    assert parse(minimal()).frame_ancestors == ()
+    listed = ["https://chat.example", "https://chat.example:8443", "http://127.0.0.1:8765"]
+    assert parse(minimal() | {"frame_ancestors": listed}).frame_ancestors == tuple(listed)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "https://chat.example",
+        ["*"],
+        ["https://*.example"],
+        ["https://chat.example/"],
+        ["https://chat.example; script-src *"],
+        ["https://chat.example https://other.example"],
+        ["https://chat.example\n"],
+        ["chat.example"],
+        [5],
+    ],
+)
+def test_frame_ancestors_must_be_plain_origins(value: object) -> None:
+    with pytest.raises(ConfigError, match="frame_ancestors"):
+        parse(minimal() | {"frame_ancestors": value})

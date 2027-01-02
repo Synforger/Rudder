@@ -12,7 +12,8 @@ time selection.
 
 It is built to sit inside another page as an iframe (for example a chat app
 that mounts extensions at `/ext/<id>/`): every URL in the UI is relative, so
-the same process works at `/` and under any path prefix.
+the same process works at `/` and under any path prefix. A page on another
+origin has to be listed in [`frame_ancestors`](docs/reference/README.md#configjson).
 
 ## How it works
 
