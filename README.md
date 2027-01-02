@@ -25,8 +25,8 @@ phone browser ──https──▶ tailscale serve ──▶ reaper-remote (127.
       │                                        ├─ /timeline    ─▶ REAPER action (reaper/reaper-remote-timeline.lua)
       │                                        ├─ /loop        ─▶ REAPER action (reaper/reaper-remote-loop.lua)
       │                                        ├─ /projects    ─▶ REAPER actions (reaper/reaper-remote-project{s,-select}.lua)
-      │                                        └─ /whep, /llhls/… ─▶ mediamtx (127.0.0.1:8889 / 8888)
-      │                                                                 ▲ RTSP (Opus)
+      │                                        └─ /whep, /llhls/… ─▶ mediamtx (Unix sockets)
+      │                                                                 ▲ RTMP (Opus)
       │                                                    reaper-remote publish ◀─ CoreAudio ◀─ BlackHole 2ch ◀─ Mac output
       └──────── WebRTC audio (UDP 8189, over the tailnet) ◀── mediamtx
 ```
@@ -54,10 +54,15 @@ phone browser ──https──▶ tailscale serve ──▶ reaper-remote (127.
 
 - macOS with REAPER, its web interface enabled (Preferences → Control/OSC/web → Add → Web browser interface)
 - [uv](https://docs.astral.sh/uv/), [mediamtx](https://github.com/bluenviron/mediamtx),
-  [ffmpeg](https://ffmpeg.org/) with libopus,
+  [ffmpeg](https://ffmpeg.org/) 8.0 or later with libopus,
   [SwitchAudioSource](https://github.com/deweller/switchaudio-osx),
   [BlackHole 2ch](https://github.com/ExistentialAudio/BlackHole)
 - [Tailscale](https://tailscale.com/) on the Mac and the phone (for remote access)
+
+These tools are installed separately and keep their own licences: mediamtx and
+SwitchAudioSource are MIT, ffmpeg is LGPL or GPL depending on its build, and
+BlackHole's source is GPL-3.0, with its installers under Existential Audio's
+terms. None is bundled here.
 
 ```bash
 brew install uv mediamtx ffmpeg switchaudio-osx blackhole-2ch go-task

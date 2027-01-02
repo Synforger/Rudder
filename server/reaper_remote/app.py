@@ -29,7 +29,9 @@ from . import commands as ui_commands
 from . import projects as projects_reply
 from . import request_source
 from . import timeline as timeline_reply
+from .body_limit import BodyLimit
 from .config import DEVICE_KEYS, Config
+from .media_client import open_media_client
 from .reaper_auth import load_auth
 
 log = logging.getLogger("reaper_remote")
@@ -42,6 +44,12 @@ MEDIA_TIMEOUT_S = 30.0
 MEDIA_HEADERS = ("content-type", "cache-control", "etag", "accept-patch", "link")
 RENDER_POLL_S = 0.5
 EXTSTATE_SECTION = "reaper_remote"
+# The largest body the page sends is a WebRTC offer of a few kilobytes.
+MAX_BODY_BYTES = 1024 * 1024
+# What REAPER renders to; anything else in render.dir is not served.
+RENDER_SUFFIXES = frozenset(
+    ".wav .w64 .rf64 .bwf .aif .aiff .caf .flac .mp3 .ogg .opus .m4a .mp4 .wv".split()
+)
 
 
 class DeviceRequest(BaseModel):
@@ -124,12 +132,14 @@ def create_app(
         timeout=PROXY_TIMEOUT_S,
         transport=reaper_transport,
     )
-    media = httpx.AsyncClient(timeout=MEDIA_TIMEOUT_S, transport=media_transport)
+    webrtc, webrtc_base = open_media_client(cfg.media.webrtc, MEDIA_TIMEOUT_S, media_transport)
+    hls, hls_base = open_media_client(cfg.media.hls, MEDIA_TIMEOUT_S, media_transport)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         yield
-        await media.aclose()
+        await webrtc.aclose()
+        await hls.aclose()
         await client.aclose()
 
     app = FastAPI(
@@ -147,6 +157,9 @@ def create_app(
     page_paths = ui_paths(cfg.web_dir)
     # Under another site's page, a click meant for that page would reach these controls.
     framing = " ".join(["frame-ancestors 'self'", *cfg.frame_ancestors])
+    page_headers = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": framing}
+
+    app.add_middleware(BodyLimit, max_bytes=MAX_BODY_BYTES)
 
     @app.middleware("http")
     async def check_source(
@@ -166,11 +179,11 @@ def create_app(
             refused = None
         if refused is None:
             response = await call_next(request)
-            response.headers["Content-Security-Policy"] = framing
+            response.headers.update(page_headers)
             return response
         # Outside the exception handler, and the path is the caller's text.
         log.warning("%s %r -> 403: %s", request.method, request.scope["path"], refused)
-        return JSONResponse({"detail": refused}, status_code=403)
+        return JSONResponse({"detail": refused}, status_code=403, headers=page_headers)
 
     render_lock = asyncio.Lock()
 
@@ -201,14 +214,16 @@ def create_app(
         return Response(body, media_type="text/plain", headers={"Cache-Control": "no-store"})
 
     # -- live audio: relayed to mediamtx ----------------------------------------
-    # mediamtx listens on loopback only; these routes put WHEP signalling and
+    # mediamtx listens on Unix sockets; these routes put WHEP signalling and
     # LL-HLS under this app's own path, so a single mount (and a single origin)
     # serves the page and its audio. The media itself flows over WebRTC's own
     # UDP port, not through here.
-    whep_url = f"{cfg.media.webrtc}/{cfg.media.path}/whep"
-    hls_url = f"{cfg.media.hls}/{cfg.media.path}"
+    whep_url = f"{webrtc_base}/{cfg.media.path}/whep"
+    hls_url = f"{hls_base}/{cfg.media.path}"
 
-    async def relay(method: str, url: str, request: Request) -> httpx.Response:
+    async def relay(
+        media: httpx.AsyncClient, method: str, url: str, request: Request
+    ) -> httpx.Response:
         headers = {
             k: v for k, v in request.headers.items() if k.lower() in ("content-type", "if-match")
         }
@@ -230,7 +245,7 @@ def create_app(
 
     @app.post("/whep")
     async def whep_offer(request: Request) -> Response:
-        r = await relay("POST", whep_url, request)
+        r = await relay(webrtc, "POST", whep_url, request)
         extra = {}
         if "location" in r.headers:
             # mediamtx answers `/<path>/whep/<session>`; hand back a URL relative
@@ -241,11 +256,16 @@ def create_app(
 
     @app.api_route("/whep/{session}", methods=["PATCH", "DELETE"])
     async def whep_session(session: str, request: Request) -> Response:
-        return passthrough(await relay(request.method, f"{whep_url}/{quote(session)}", request))
+        if session in (".", ".."):
+            raise HTTPException(404)
+        url = f"{whep_url}/{quote(session)}"
+        return passthrough(await relay(webrtc, request.method, url, request))
 
     @app.get("/llhls/{name:path}")
     async def llhls(name: str, request: Request) -> Response:
-        r = await relay("GET", f"{hls_url}/{name}", request)
+        if any(part in (".", "..") for part in name.split("/")):
+            raise HTTPException(404)
+        r = await relay(hls, "GET", f"{hls_url}/{quote(name)}", request)
         extra = {}
         if "location" in r.headers:
             # mediamtx first redirects the playlist to `/<path>/index.m3u8?cookieCheck=1`.
@@ -325,7 +345,11 @@ def create_app(
         if rc is None:
             raise HTTPException(404)
         path = (rc.dir / name).resolve()
-        if path.parent != rc.dir.resolve() or not path.is_file():
+        if (
+            path.parent != rc.dir.resolve()
+            or path.suffix.lower() not in RENDER_SUFFIXES
+            or not path.is_file()
+        ):
             raise HTTPException(404)
         return FileResponse(path)
 

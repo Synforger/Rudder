@@ -1,8 +1,8 @@
-"""Entry point: `reaper-remote [publish [RTSP_URL]]` / `python -m reaper_remote`.
+"""Entry point: `reaper-remote [publish [URL]]` / `python -m reaper_remote`.
 
 - no argument: run the HTTP server
 - `publish`: capture the input device and publish it to mediamtx (mediamtx runs
-  this on demand; without a URL it uses mediamtx's RTSP_PORT and MTX_PATH)
+  this on demand with an RTMP or RTSP URL; without one it uses RTSP_PORT and MTX_PATH)
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ def main() -> None:
         publish_main(cfg, args[1:])
         return
     if args:
-        sys.exit(f"usage: reaper-remote [publish [RTSP_URL]] (got {' '.join(args)!r})")
+        sys.exit(f"usage: reaper-remote [publish [URL]] (got {' '.join(args)!r})")
 
     import uvicorn
 

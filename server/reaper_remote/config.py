@@ -17,6 +17,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = REPO_ROOT / "config.json"
 CONFIG_ENV = "REAPER_REMOTE_CONFIG"
+SOCKET_SCHEME = "unix://"
 
 # The three output targets the UI offers. The keys are part of the HTTP
 # contract (`POST /device`); the device names behind them come from config.
@@ -39,10 +40,10 @@ class StreamConfig:
 
 @dataclass(frozen=True)
 class MediaConfig:
-    """Where mediamtx serves the stream (loopback; this app relays to it)."""
+    """Where mediamtx serves the stream (Unix sockets; this app relays to it)."""
 
-    webrtc: str = "http://127.0.0.1:8889"
-    hls: str = "http://127.0.0.1:8888"
+    webrtc: str = f"{SOCKET_SCHEME}{REPO_ROOT / 'mediamtx' / 'webrtc.sock'}"
+    hls: str = f"{SOCKET_SCHEME}{REPO_ROOT / 'mediamtx' / 'hls.sock'}"
     path: str = "reaper"
 
 
@@ -166,6 +167,12 @@ def parse(raw: dict) -> Config:
         )
 
     m = _take(top.get("media", {}), "media", {"webrtc", "hls", "path"}, set())
+    for key in ("webrtc", "hls"):
+        value = str(m.get(key, ""))
+        if value.startswith(SOCKET_SCHEME) and not value.removeprefix(SOCKET_SCHEME).startswith(
+            "/"
+        ):
+            raise ConfigError(f"media.{key}: a socket needs an absolute path")
     media = MediaConfig(
         **{k: str(v).rstrip("/") if k != "path" else str(v).strip("/") for k, v in m.items()}
     )

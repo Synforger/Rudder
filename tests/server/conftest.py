@@ -185,6 +185,7 @@ def raw_config(tools: dict[str, Path]) -> dict:
             "switch_audio_source": str(tools["switch"]),
         },
         "render": {"action": "_RS1234", "dir": str(tools["render_dir"]), "timeout_s": 3},
+        "media": {"webrtc": "http://127.0.0.1:8889", "hls": "http://127.0.0.1:8888"},
     }
 
 

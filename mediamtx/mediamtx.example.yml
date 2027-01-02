@@ -1,7 +1,7 @@
 # mediamtx configuration for reaper-remote.
 #
 # mediamtx distributes the live audio: WebRTC (WHEP) first, Low-Latency HLS as
-# the fallback. Its HTTP servers listen on loopback only; reaper-remote relays
+# the fallback. Its HTTP servers listen on Unix sockets; reaper-remote relays
 # the page's requests to them. Only WebRTC's UDP port faces the network, since
 # the audio itself travels there (e.g. over your tailnet).
 #
@@ -15,18 +15,17 @@ api: false
 metrics: false
 pprof: false
 playback: false
-rtmp: false
+rtsp: false
 srt: false
 moq: false
 
-# The publisher (below) pushes RTSP over TCP from this machine.
-rtsp: true
-rtspTransports: [tcp]
-rtspAddress: 127.0.0.1:8554
+# The publisher (below) pushes RTMP from this machine (FFmpeg 8.0 or later).
+rtmp: true
+rtmpAddress: 127.0.0.1:1935
 
 # Low-Latency HLS, relayed by reaper-remote under llhls/.
 hls: true
-hlsAddress: 127.0.0.1:8888
+hlsAddress: unix:///path/to/reaper-remote/mediamtx/hls.sock
 hlsVariant: lowLatency
 # The page uses reaper-remote's relay, so no other origin is needed.
 hlsAllowOrigins: []
@@ -36,17 +35,20 @@ hlsMuxerCloseAfter: 10s
 
 # WebRTC: signalling (WHEP) relayed by reaper-remote under whep; media over UDP.
 webrtc: true
-webrtcAddress: 127.0.0.1:8889
+webrtcAddress: unix:///path/to/reaper-remote/mediamtx/webrtc.sock
 webrtcLocalUDPAddress: :8189
 webrtcAllowOrigins: []
 
-# Only local clients (the publisher and reaper-remote's relay) may use the paths.
+# A socket peer has no IP, so reading is not limited by one: the sockets admit
+# only the user who runs mediamtx. Publishing is limited to this machine.
 authInternalUsers:
   - user: any
     ips: [127.0.0.1/32, ::1/128]
     permissions:
       - action: publish
         path: reaper
+  - user: any
+    permissions:
       - action: read
         path: reaper
 
@@ -54,6 +56,6 @@ paths:
   reaper:
     # Started when the first listener arrives, stopped (SIGINT) 10 s after the
     # last one leaves. It captures the input device once and publishes Opus.
-    runOnDemand: /path/to/reaper-remote/.venv/bin/reaper-remote publish
+    runOnDemand: /path/to/reaper-remote/.venv/bin/reaper-remote publish rtmp://127.0.0.1:1935/reaper
     runOnDemandRestart: yes
     runOnDemandCloseAfter: 10s

@@ -57,13 +57,20 @@ def publish_args(cfg: Config, rate: int, url: str) -> list[str]:
         "-hide_banner", "-loglevel", "error",
         "-f", "wav", "-ignore_length", "1", "-max_size", str(packet_bytes), "-i", "pipe:0",
         "-c:a", "libopus", "-b:a", cfg.stream.bitrate, "-application", "audio",
-        "-f", "rtsp", "-rtsp_transport", "tcp",
+        *output_format_args(url),
         url,
     ]  # fmt: skip
 
 
+def output_format_args(url: str) -> list[str]:
+    """The ffmpeg options of the protocol the URL names: RTMP or RTSP."""
+    if url.startswith("rtmp://"):
+        return ["-f", "flv"]
+    return ["-f", "rtsp", "-rtsp_transport", "tcp"]
+
+
 def default_url() -> str:
-    """The RTSP URL mediamtx expects its on-demand publisher to use."""
+    """The URL to publish to when none is given: mediamtx's own RTSP listener."""
     port, path = os.environ.get("RTSP_PORT"), os.environ.get("MTX_PATH")
     if not port or not path:
         raise SystemExit("publish: no URL given and RTSP_PORT / MTX_PATH are not set")
@@ -80,6 +87,12 @@ def publish(cfg: Config, url: str, open_stream: OpenStream = open_coreaudio) -> 
         except queue.Full:
             log.warning("publish: the encoder fell behind; dropped one block")
 
+    # CoreAudio answers opening and starting only after the microphone question is
+    # answered, and a Python handler cannot run during those calls: until then a
+    # stop signal ends the process by its default action.
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, signal.SIG_DFL)
+
     stream, rate = open_stream(cfg.stream.input, on_block)
     if rate not in OPUS_RATES:
         stream.close()
@@ -88,13 +101,12 @@ def publish(cfg: Config, url: str, open_stream: OpenStream = open_coreaudio) -> 
             "Set the device to 48 kHz in Audio MIDI Setup (resampling would alter the audio)."
         )
 
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(sig, lambda *_: stop.set())
-
     proc = subprocess.Popen(publish_args(cfg, rate, url), stdin=subprocess.PIPE)
     assert proc.stdin is not None
     proc.stdin.write(wav_header(rate))
     stream.start()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
     try:
         while not stop.is_set() and proc.poll() is None:
             try:

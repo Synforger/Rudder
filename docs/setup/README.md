@@ -133,7 +133,7 @@ Leave a block out to hide its feature.
 ## 6. Configure mediamtx
 
 mediamtx distributes the live audio. Copy the example and point its
-`runOnDemand` line at this checkout:
+`runOnDemand` line and its two socket addresses at this checkout:
 
 ```bash
 cp mediamtx/mediamtx.example.yml mediamtx/mediamtx.yml
@@ -141,7 +141,11 @@ cp mediamtx/mediamtx.example.yml mediamtx/mediamtx.yml
 mediamtx mediamtx/mediamtx.yml
 ```
 
-Its HTTP servers listen on loopback only; reaper-remote relays to them. The
+Its HTTP servers listen on Unix sockets in `mediamtx/`; reaper-remote relays to
+them. The publisher reaches mediamtx over RTMP on loopback, which needs FFmpeg
+8.0 or later for Opus. A `mediamtx.yml` copied from an older example needs the
+socket addresses, the two `authInternalUsers` entries, the `rtsp` and `rtmp`
+settings and the `runOnDemand` URL of the current one. The
 audio itself travels over WebRTC's UDP port 8189, which must be reachable from
 the phone (on a tailnet it is, with no extra configuration). `mediamtx.yml` is
 git-ignored.

@@ -12,6 +12,12 @@ ROOT = Path(__file__).resolve().parents[2]
 PLAY = "/reaper/_/1007"
 ELSEWHERE = {"Sec-Fetch-Site": "cross-site"}
 NEIGHBOUR = {"Sec-Fetch-Site": "same-site"}
+AUDIO_ROUTES = [
+    ("GET", "/llhls/index.m3u8"),
+    ("POST", "/whep"),
+    ("PATCH", "/whep/s"),
+    ("DELETE", "/whep/s"),
+]
 
 
 def ui_commands() -> list[str]:
@@ -109,19 +115,25 @@ def test_routes_take_requests_from_their_own_page(
 @pytest.mark.parametrize(
     "origin", ["null", "https://example.com", "https://mac.example.ts.net:8443", "not a url"]
 )
-def test_an_origin_must_be_the_servers_own(client, reaper, origin: str) -> None:
+def test_an_origin_must_be_the_servers_own(client, reaper, media, origin: str) -> None:
     headers = {"Host": "mac.example.ts.net", "Origin": origin}
     assert client.get(PLAY, headers=headers).status_code == 403
+    for method, path in AUDIO_ROUTES:
+        assert client.request(method, path, headers=headers).status_code == 403
     assert reaper.requests == []
+    assert media.requests == []
 
 
 @pytest.mark.parametrize(
     "host", ["example.com", "mac.ts.net.example.com", "100.64.0.1", "ts.net", "a@localhost", ""]
 )
-def test_only_the_servers_own_names_are_answered(client, reaper, host: str) -> None:
-    for path in ("/", "/version", "/reaper/_/TRANSPORT"):
-        assert client.get(path, headers={"Host": host}).status_code in (400, 403)
+def test_only_the_servers_own_names_are_answered(client, reaper, media, host: str) -> None:
+    reads = [("GET", path) for path in ("/", "/version", "/reaper/_/TRANSPORT")]
+    for method, path in [*reads, *AUDIO_ROUTES]:
+        reply = client.request(method, path, headers={"Host": host})
+        assert reply.status_code in (400, 403)
     assert reaper.requests == []
+    assert media.requests == []
 
 
 @pytest.mark.parametrize(
