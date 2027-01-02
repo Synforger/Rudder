@@ -196,3 +196,15 @@ def plain(client) -> httpx.Client:
     with httpx.Client(base_url=client.base_url, timeout=10) as http:
         yield http
     client.headers["Sec-Fetch-Site"] = "same-origin"
+
+
+@pytest.mark.parametrize("path", ["/", "/index.html", "/app.js", "/device"])
+def test_only_the_servers_own_page_may_frame_it_by_default(client, path: str) -> None:
+    assert client.get(path).headers["content-security-policy"] == "frame-ancestors 'self'"
+
+
+def test_a_listed_origin_may_frame_it(make_client, raw_config) -> None:
+    raw = raw_config | {"frame_ancestors": ["https://chat.example", "http://127.0.0.1:8765"]}
+    with make_client(raw) as client:
+        policy = client.get("/").headers["content-security-policy"]
+    assert policy == "frame-ancestors 'self' https://chat.example http://127.0.0.1:8765"

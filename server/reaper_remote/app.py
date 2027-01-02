@@ -145,6 +145,8 @@ def create_app(
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
 
     page_paths = ui_paths(cfg.web_dir)
+    # Under another site's page, a click meant for that page would reach these controls.
+    framing = " ".join(["frame-ancestors 'self'", *cfg.frame_ancestors])
 
     @app.middleware("http")
     async def check_source(
@@ -163,7 +165,9 @@ def create_app(
         else:
             refused = None
         if refused is None:
-            return await call_next(request)
+            response = await call_next(request)
+            response.headers["Content-Security-Policy"] = framing
+            return response
         # Outside the exception handler, and the path is the caller's text.
         log.warning("%s %r -> 403: %s", request.method, request.scope["path"], refused)
         return JSONResponse({"detail": refused}, status_code=403)

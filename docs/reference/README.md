@@ -9,6 +9,7 @@ Unknown keys are rejected at startup, so a typo fails loudly.
 |---|---|---|
 | `host` | `127.0.0.1` | bind address. Keep loopback and publish with `tailscale serve` |
 | `port` | `8090` | bind port |
+| `frame_ancestors` | `[]` | origins whose pages may hold the UI in a frame, e.g. `["https://chat.example:8443"]`. The server's own origin always may; a page of any other is refused by the browser |
 | `reaper_url` | (required) | REAPER's web interface, e.g. `http://127.0.0.1:8080` |
 | `reaper_auth_file` | — | path of a file holding one `user:password` line, accessible only to its owner (`chmod 600`); `~` is expanded. The server signs in to REAPER's web interface with it and reads it at start-up, refusing to start when the file is missing, open to others or not in that form. Set this up before giving REAPER a user and password, or the remote stops working ([Setup step 4](../setup/README.md#a-password-on-reapers-web-interface-optional)) |
 | `stream.input` | (required) | CoreAudio input device to capture, e.g. `BlackHole 2ch` (as listed in Audio MIDI Setup). It is captured at the device's own sample rate and passed to the encoders unchanged |

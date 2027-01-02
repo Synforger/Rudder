@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,6 +21,9 @@ CONFIG_ENV = "REAPER_REMOTE_CONFIG"
 # The three output targets the UI offers. The keys are part of the HTTP
 # contract (`POST /device`); the device names behind them come from config.
 DEVICE_KEYS = ("headphones", "multi", "blackhole")
+
+# An origin as a browser writes one, and nothing that could add to the header it is put in.
+_ORIGIN = re.compile(r"https?://(?:\[[0-9a-f:]+\]|[a-z0-9.-]+)(?::[0-9]{1,5})?")
 
 
 class ConfigError(ValueError):
@@ -82,6 +86,7 @@ class Config:
     projects: ProjectsConfig | None = None
     media: MediaConfig = field(default_factory=MediaConfig)
     reaper_auth_file: Path | None = None
+    frame_ancestors: tuple[str, ...] = ()
     host: str = "127.0.0.1"
     port: int = 8090
     web_dir: Path = field(default=REPO_ROOT / "web")
@@ -115,6 +120,7 @@ def parse(raw: dict) -> Config:
             "loop",
             "projects",
             "media",
+            "frame_ancestors",
         },
         {"reaper_url", "stream", "devices"},
     )
@@ -168,8 +174,18 @@ def parse(raw: dict) -> Config:
     if auth_file is not None and not (isinstance(auth_file, str) and auth_file):
         raise ConfigError("reaper_auth_file: expected a path")
 
+    ancestors = top.get("frame_ancestors", [])
+    if not isinstance(ancestors, list):
+        raise ConfigError("frame_ancestors: expected a list of origins")
+    for origin in ancestors:
+        if not (isinstance(origin, str) and _ORIGIN.fullmatch(origin)):
+            raise ConfigError(
+                f"frame_ancestors: {origin!r} is not an origin like https://host.example:8443"
+            )
+
     return Config(
         media=media,
+        frame_ancestors=tuple(ancestors),
         reaper_auth_file=None if auth_file is None else Path(os.path.expanduser(auth_file)),
         host=str(top.get("host", "127.0.0.1")),
         port=int(top.get("port", 8090)),
